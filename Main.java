@@ -1,10 +1,6 @@
 import java.util.Scanner;
 
 public class Main {
-    static Scanner input = new Scanner(System.in);
-    static BrowserHistory history = new BrowserHistory();
-    static String message = "";
-
     static final String RESET = "\u001B[0m";
     static final String RED = "\u001B[31m";
     static final String GREEN = "\u001B[32m";
@@ -15,15 +11,32 @@ public class Main {
     static final String CLEAR = "\u001B[2J\u001B[H";
 
     static final int LINE_WIDTH = 60;
+    static final int TITLE_PADDING = 4;
+    static final int LABEL_WIDTH = 11;
+    static final int MESSAGE_PADDING = 6;
+    static final int SEARCH_TITLE_WIDTH = 40;
+
+    static final int CHOICE_EXIT = 0;
+    static final int CHOICE_VISIT = 1;
+    static final int CHOICE_BACK = 2;
+    static final int CHOICE_FORWARD = 3;
+    static final int CHOICE_HISTORY = 4;
+    static final int CHOICE_SEARCH = 5;
+    static final int CHOICE_CLEAR = 6;
+    static final int CHOICE_INVALID = -1;
+
+    static Scanner input = new Scanner(System.in);
+    static BrowserHistory history = new BrowserHistory();
+    static String message = "";
 
     public static void main(String[] args) {
         enableColors();
         Runtime.getRuntime().addShutdownHook(new Thread(Main::closeScreen));
         System.out.print(OPEN_SCREEN);
 
-        int choice = -1;
+        int choice = CHOICE_INVALID;
 
-        while (choice != 0) {
+        while (choice != CHOICE_EXIT) {
             drawMainScreen();
             choice = readChoice();
             runChoice(choice);
@@ -55,13 +68,13 @@ public class Main {
 
     static void titleBar() {
         String title = "BROWSER HISTORY";
-        String pages = "pages: " + history.countPages();
-        int gap = LINE_WIDTH - 4 - title.length() - pages.length();
+        String page = "page " + history.getPosition() + "/" + history.countPages();
+        int gap = LINE_WIDTH - TITLE_PADDING - title.length() - page.length();
         String border = GRAY + "+" + "-".repeat(LINE_WIDTH - 2) + "+" + RESET;
         String side = GRAY + "|" + RESET;
 
         System.out.println(border);
-        System.out.println(side + " " + title + " ".repeat(gap) + pages + " " + side);
+        System.out.println(side + " " + title + " ".repeat(gap) + page + " " + side);
         System.out.println(border);
     }
 
@@ -71,19 +84,30 @@ public class Main {
         if (url.isEmpty()) {
             url = "(none)";
         } else {
-            url = CYAN + Text.shorten(url, LINE_WIDTH - 11) + RESET;
+            url = CYAN + Text.shorten(url, LINE_WIDTH - LABEL_WIDTH) + RESET;
         }
 
         System.out.println("  url      " + url);
-        System.out.println("  back     " + yesNo(history.canGoBack()));
-        System.out.println("  forward  " + yesNo(history.canGoForward()));
+        System.out.println("  back     " + neighbor(history.getPreviousUrl()));
+        System.out.println("  forward  " + neighbor(history.getNextUrl()));
+
+        if (history.countPages() == 0) {
+            System.out.println(GRAY + "  Type 1 to visit your first site." + RESET);
+        }
+    }
+
+    static String neighbor(String url) {
+        if (url.isEmpty()) {
+            return "-";
+        }
+        return "-> " + CYAN + Text.shorten(url, LINE_WIDTH - LABEL_WIDTH - 3) + RESET;
     }
 
     static void menu() {
         line();
-        System.out.println("  " + key(1) + " visit    " + key(2) + " back     " + key(3) + " forward");
-        System.out.println("  " + key(4) + " history  " + key(5) + " search   " + key(6) + " clear");
-        System.out.println("  " + key(0) + " exit");
+        System.out.println("  " + key(CHOICE_VISIT) + " visit    " + key(CHOICE_BACK) + " back     " + key(CHOICE_FORWARD) + " forward");
+        System.out.println("  " + key(CHOICE_HISTORY) + " history  " + key(CHOICE_SEARCH) + " search   " + key(CHOICE_CLEAR) + " clear");
+        System.out.println("  " + key(CHOICE_EXIT) + " exit");
         line();
     }
 
@@ -95,19 +119,16 @@ public class Main {
         return CYAN + "[" + number + "]" + RESET;
     }
 
-    static String yesNo(boolean value) {
-        if (value) {
-            return "yes";
-        }
-        return "no";
+    static String okLabel() {
+        return GREEN + "[OK]" + RESET + "  ";
     }
 
     static String okText(String text) {
-        return GREEN + "[OK]" + RESET + "  " + Text.shorten(text, LINE_WIDTH - 6);
+        return okLabel() + Text.shorten(text, LINE_WIDTH - MESSAGE_PADDING);
     }
 
     static String errorText(String text) {
-        return RED + "[ERR]" + RESET + " " + Text.shorten(text, LINE_WIDTH - 6);
+        return RED + "[ERR]" + RESET + " " + Text.shorten(text, LINE_WIDTH - MESSAGE_PADDING);
     }
 
     static void success(String text) {
@@ -129,31 +150,31 @@ public class Main {
         try {
             return Integer.parseInt(readLine());
         } catch (NumberFormatException e) {
-            return -1;
+            return CHOICE_INVALID;
         }
     }
 
     static void runChoice(int choice) {
         switch (choice) {
-            case 1:
+            case CHOICE_VISIT:
                 visitSite();
                 break;
-            case 2:
+            case CHOICE_BACK:
                 goBack();
                 break;
-            case 3:
+            case CHOICE_FORWARD:
                 goForward();
                 break;
-            case 4:
+            case CHOICE_HISTORY:
                 historyView();
                 break;
-            case 5:
+            case CHOICE_SEARCH:
                 searchView();
                 break;
-            case 6:
+            case CHOICE_CLEAR:
                 clearHistory();
                 break;
-            case 0:
+            case CHOICE_EXIT:
                 break;
             default:
                 error("Invalid choice, enter a number from the menu.");
@@ -163,12 +184,13 @@ public class Main {
     static void visitSite() {
         System.out.print("url> ");
         String url = readLine();
+        String problem = Text.urlProblem(url);
 
-        if (url.isEmpty()) {
-            error("Input cannot be empty.");
-        } else {
+        if (problem.isEmpty()) {
             history.visit(url);
             success("Visited: " + url);
+        } else {
+            error(problem);
         }
     }
 
@@ -193,12 +215,28 @@ public class Main {
     }
 
     static void clearHistory() {
-        if (history.countPages() == 0) {
+        int pages = history.countPages();
+
+        if (pages == 0) {
             error("History is empty.");
-        } else {
+            return;
+        }
+
+        System.out.print("Clear " + pages + pagesWord(pages) + "? (y/n) ");
+
+        if (readLine().equalsIgnoreCase("y")) {
             history.clear();
             success("History cleared.");
+        } else {
+            message = GRAY + "Clear cancelled." + RESET;
         }
+    }
+
+    static String pagesWord(int pages) {
+        if (pages == 1) {
+            return " page";
+        }
+        return " pages";
     }
 
     static void historyView() {
@@ -208,7 +246,7 @@ public class Main {
         }
 
         openView("HISTORY");
-        System.out.println(history.showHistory(LINE_WIDTH));
+        System.out.println(history.showHistory(LINE_WIDTH, CYAN, RESET));
         waitForEnter();
     }
 
@@ -226,9 +264,9 @@ public class Main {
     }
 
     static void showSearchResult(String name) {
-        String result = history.search(name);
+        String result = history.search(name, CYAN, RESET);
 
-        openView("SEARCH: " + Text.shorten(name, 40));
+        openView("SEARCH: " + Text.shorten(name, SEARCH_TITLE_WIDTH));
         if (result.isEmpty()) {
             System.out.println(errorText("Site not found."));
         } else {
@@ -241,7 +279,7 @@ public class Main {
         String[] lines = result.split("\n");
 
         for (int i = 0; i < lines.length; i++) {
-            System.out.println(okText(lines[i]));
+            System.out.println(okLabel() + lines[i]);
         }
     }
 

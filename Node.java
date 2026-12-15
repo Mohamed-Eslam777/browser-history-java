@@ -5,7 +5,5 @@ public class Node {
 
     public Node(String url) {
         this.url = url;
-        this.prev = null;
-        this.next = null;
     }
 }
