@@ -71,7 +71,7 @@ public class Main {
         if (url.isEmpty()) {
             url = "(none)";
         } else {
-            url = CYAN + shorten(url, LINE_WIDTH - 11) + RESET;
+            url = CYAN + Text.shorten(url, LINE_WIDTH - 11) + RESET;
         }
 
         System.out.println("  url      " + url);
@@ -102,19 +102,12 @@ public class Main {
         return "no";
     }
 
-    static String shorten(String text, int max) {
-        if (text.length() > max) {
-            return text.substring(0, max - 3) + "...";
-        }
-        return text;
-    }
-
     static String okText(String text) {
-        return GREEN + "[OK]" + RESET + "  " + shorten(text, LINE_WIDTH - 6);
+        return GREEN + "[OK]" + RESET + "  " + Text.shorten(text, LINE_WIDTH - 6);
     }
 
     static String errorText(String text) {
-        return RED + "[ERR]" + RESET + " " + shorten(text, LINE_WIDTH - 6);
+        return RED + "[ERR]" + RESET + " " + Text.shorten(text, LINE_WIDTH - 6);
     }
 
     static void success(String text) {
@@ -146,10 +139,10 @@ public class Main {
                 visitSite();
                 break;
             case 2:
-                history.back();
+                goBack();
                 break;
             case 3:
-                history.forward();
+                goForward();
                 break;
             case 4:
                 historyView();
@@ -158,7 +151,7 @@ public class Main {
                 searchView();
                 break;
             case 6:
-                history.clear();
+                clearHistory();
                 break;
             case 0:
                 break;
@@ -175,6 +168,36 @@ public class Main {
             error("Input cannot be empty.");
         } else {
             history.visit(url);
+            success("Visited: " + url);
+        }
+    }
+
+    static void goBack() {
+        if (history.countPages() == 0) {
+            error("History is empty.");
+        } else if (history.back()) {
+            success("Went back to: " + history.getCurrentUrl());
+        } else {
+            error("No previous page.");
+        }
+    }
+
+    static void goForward() {
+        if (history.countPages() == 0) {
+            error("History is empty.");
+        } else if (history.forward()) {
+            success("Went forward to: " + history.getCurrentUrl());
+        } else {
+            error("No next page.");
+        }
+    }
+
+    static void clearHistory() {
+        if (history.countPages() == 0) {
+            error("History is empty.");
+        } else {
+            history.clear();
+            success("History cleared.");
         }
     }
 
@@ -185,7 +208,7 @@ public class Main {
         }
 
         openView("HISTORY");
-        history.showHistory();
+        System.out.println(history.showHistory(LINE_WIDTH));
         waitForEnter();
     }
 
@@ -198,9 +221,27 @@ public class Main {
         } else if (history.countPages() == 0) {
             error("History is empty.");
         } else {
-            openView("SEARCH: " + shorten(name, 40));
-            history.search(name);
-            waitForEnter();
+            showSearchResult(name);
+        }
+    }
+
+    static void showSearchResult(String name) {
+        String result = history.search(name);
+
+        openView("SEARCH: " + Text.shorten(name, 40));
+        if (result.isEmpty()) {
+            System.out.println(errorText("Site not found."));
+        } else {
+            printResultLines(result);
+        }
+        waitForEnter();
+    }
+
+    static void printResultLines(String result) {
+        String[] lines = result.split("\n");
+
+        for (int i = 0; i < lines.length; i++) {
+            System.out.println(okText(lines[i]));
         }
     }
 

@@ -1,6 +1,5 @@
 public class BrowserHistory {
     private static final String SEPARATOR = " <-> ";
-    private static final String EMPTY_MESSAGE = "History is empty.";
 
     private Node head;
     private Node current;
@@ -21,40 +20,27 @@ public class BrowserHistory {
         }
 
         current = newNode;
-        Main.success("Visited: " + url);
     }
 
-    public void back() {
-        if (isEmpty()) {
-            Main.error(EMPTY_MESSAGE);
-        } else if (!canGoBack()) {
-            Main.error("No previous page.");
-        } else {
-            current = current.prev;
-            Main.success("Went back to: " + current.url);
+    public boolean back() {
+        if (!canGoBack()) {
+            return false;
         }
+        current = current.prev;
+        return true;
     }
 
-    public void forward() {
-        if (isEmpty()) {
-            Main.error(EMPTY_MESSAGE);
-        } else if (!canGoForward()) {
-            Main.error("No next page.");
-        } else {
-            current = current.next;
-            Main.success("Went forward to: " + current.url);
+    public boolean forward() {
+        if (!canGoForward()) {
+            return false;
         }
+        current = current.next;
+        return true;
     }
 
     public void clear() {
-        if (isEmpty()) {
-            Main.error(EMPTY_MESSAGE);
-            return;
-        }
-
         head = null;
         current = null;
-        Main.success("History cleared.");
     }
 
     public String getCurrentUrl() {
@@ -96,59 +82,50 @@ public class BrowserHistory {
         return count;
     }
 
-    public void showHistory() {
-        if (isEmpty()) {
-            Main.error(EMPTY_MESSAGE);
-            return;
-        }
-
-        Node temp = head;
+    public String showHistory(int lineWidth) {
+        String result = "";
         int length = 0;
+        Node temp = head;
 
         while (temp != null) {
             String box = makeBox(temp);
 
             if (temp != head) {
-                if (length + SEPARATOR.length() + box.length() > Main.LINE_WIDTH) {
-                    System.out.println();
+                if (length + SEPARATOR.length() + box.length() > lineWidth) {
+                    result = result + "\n";
                     length = 0;
                 }
-                System.out.print(SEPARATOR);
+                result = result + SEPARATOR;
                 length = length + SEPARATOR.length();
             }
 
-            System.out.print(colorOf(temp) + box + Main.RESET);
+            result = result + box;
             length = length + box.length();
             temp = temp.next;
         }
 
-        System.out.println();
+        return result;
     }
 
-    public void search(String name) {
-        if (isEmpty()) {
-            Main.error(EMPTY_MESSAGE);
-            return;
-        }
-
+    public String search(String name) {
         String lowerName = name.toLowerCase();
+        String result = "";
         Node temp = head;
         int number = 1;
-        boolean found = false;
 
         while (temp != null) {
             if (temp.url.toLowerCase().contains(lowerName)) {
-                System.out.println(Main.okText(makeSearchLine(temp, number)));
-                found = true;
+                if (!result.isEmpty()) {
+                    result = result + "\n";
+                }
+                result = result + makeSearchLine(temp, number);
             }
 
             temp = temp.next;
             number++;
         }
 
-        if (!found) {
-            System.out.println(Main.errorText("Site not found."));
-        }
+        return result;
     }
 
     private boolean isEmpty() {
@@ -156,7 +133,7 @@ public class BrowserHistory {
     }
 
     private String makeBox(Node node) {
-        String label = Main.shorten(node.url, 40) + " x" + countVisits(node.url);
+        String label = Text.shorten(node.url, 40) + " x" + countVisits(node.url);
 
         if (node == current) {
             return "[*" + label + "*]";
@@ -164,15 +141,8 @@ public class BrowserHistory {
         return "[ " + label + " ]";
     }
 
-    private String colorOf(Node node) {
-        if (node == current) {
-            return Main.CYAN;
-        }
-        return "";
-    }
-
     private String makeSearchLine(Node node, int number) {
-        String url = Main.shorten(node.url, 30);
+        String url = Text.shorten(node.url, 30);
         return "Found at " + number + ": " + url + " (x" + countVisits(node.url) + ")";
     }
 }
