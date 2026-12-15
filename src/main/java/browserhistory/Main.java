@@ -1,3 +1,7 @@
+package browserhistory;
+
+import browserhistory.core.BrowserHistory;
+import browserhistory.util.Text;
 import java.util.Scanner;
 
 public class Main {

@@ -1,3 +1,8 @@
+package browserhistory;
+
+import browserhistory.core.BrowserHistory;
+import browserhistory.util.Text;
+
 public class BrowserHistoryTest {
     static int passed = 0;
     static int failed = 0;

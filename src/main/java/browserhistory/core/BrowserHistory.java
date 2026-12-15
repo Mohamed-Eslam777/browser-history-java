@@ -1,3 +1,7 @@
+package browserhistory.core;
+
+import browserhistory.util.Text;
+
 public class BrowserHistory {
     private static final String SEPARATOR = " <-> ";
     private static final int BOX_URL_WIDTH = 40;
