@@ -1,6 +1,6 @@
 # Browser History (Java)
 
-A small console program that simulates browser history. The history is stored in my own doubly linked list (`Node` and `BrowserHistory`). No `java.util` collections are used, and `Scanner` is used only for input.
+A small console program that simulates browser history. The history is stored in my own doubly linked list. No `java.util` collections are used, and `Scanner` is used only for input.
 
 ## Features
 
@@ -13,25 +13,19 @@ A small console program that simulates browser history. The history is stored in
 - Rejects empty input, URLs with spaces, and URLs longer than 100 characters.
 - Hint on an empty history. ASCII only, width 60.
 
-## Files
+## Build, run and test
 
-| File | Job |
-|------|-----|
-| `Node.java` | One page: `url`, `prev`, `next` |
-| `BrowserHistory.java` | The list logic only. It prints nothing and does not know `Main` |
-| `Main.java` | Screen, menu, input, and the `[OK]` / `[ERR]` messages |
-| `Text.java` | `shorten` for long text and `urlProblem` that checks a URL |
-| `BrowserHistoryTest.java` | Plain tests (no libraries), prints PASS or FAIL |
-
-## Compile and run
+Needs a JDK. Run these from the project folder (Windows PowerShell 5.1 or cmd). In PowerShell write `.\` before the name.
 
 ```
-javac *.java
-java Main
-java BrowserHistoryTest
+.\build.bat
+.\run.bat
+.\test.bat
 ```
 
-Needs a JDK. Works in Windows PowerShell 5.1.
+- `build.bat` compiles everything into `out/`.
+- `run.bat` starts the program (builds first if needed).
+- `test.bat` builds, runs both test classes, and exits with code 1 if any check fails.
 
 ## Menu
 
@@ -44,6 +38,74 @@ Needs a JDK. Works in Windows PowerShell 5.1.
 | 5 | Search pages by name (highlights the match, shows visit count) |
 | 6 | Clear the whole history (asks y/n first) |
 | 0 | Exit |
+
+## Project layout
+
+```
+src/main/java/browserhistory/
+    Main.java                entry point, main loop, menu actions
+    core/Node.java           one page (package-private)
+    core/BrowserHistory.java the doubly linked list
+    ui/Ansi.java             color and screen codes
+    ui/Screen.java           drawing and messages
+    ui/Input.java            keyboard input
+    ui/Choice.java           menu numbers
+    util/Text.java           text helpers
+src/test/java/browserhistory/
+    BrowserHistoryTest.java, TextTest.java, Check.java
+docs/architecture.md
+```
+
+## Architecture
+
+### Layers
+
+```mermaid
+flowchart TD
+    Main["Main (entry point)"] --> ui
+    Main --> core
+    Main --> util
+    ui --> core
+    ui --> util
+    core --> util
+```
+
+### Classes
+
+```mermaid
+classDiagram
+    class Main
+    class Screen
+    class Input
+    class Ansi
+    class Choice
+    class BrowserHistory
+    class Node
+    class Text
+    Main ..> Screen
+    Main ..> Input
+    Main ..> Ansi
+    Main ..> Choice
+    Main ..> BrowserHistory
+    Main ..> Text
+    Screen ..> BrowserHistory
+    Screen ..> Ansi
+    Screen ..> Choice
+    Screen ..> Input
+    Screen ..> Text
+    Input ..> Choice
+    BrowserHistory *-- Node
+    BrowserHistory ..> Text
+```
+
+### Dependency rules
+
+1. `util` depends on nothing.
+2. `core` (the list) may use `util` only. It has no `System.out`, no `Scanner` and no ANSI codes.
+3. `ui` (screen and keyboard) may use `core` and `util`, never the other way around.
+4. `Main` wires everything together. Nothing uses `Main`.
+
+More notes are in [docs/architecture.md](docs/architecture.md).
 
 ## How the list looks
 
@@ -72,7 +134,3 @@ Each node has `prev` and `next`. `head` is the first page and `current` is the p
 | `countVisits` | O(n) | Walks the whole list |
 | `showHistory` | O(n^2) | Walks the list and calls `countVisits` for each page |
 | `search` | O(n^2) worst case | Walks the list and calls `countVisits` for each match |
-
-## Tests
-
-`java BrowserHistoryTest` prints PASS or FAIL for each check and a summary. It exits with code 1 if any check fails.
