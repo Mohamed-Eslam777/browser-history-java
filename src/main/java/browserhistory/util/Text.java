@@ -1,3 +1,5 @@
+package browserhistory.util;
+
 public class Text {
     public static final String DOTS = "...";
     public static final int MAX_URL_LENGTH = 100;

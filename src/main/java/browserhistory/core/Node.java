@@ -1,9 +1,11 @@
-public class Node {
+package browserhistory.core;
+
+class Node {
     String url;
     Node prev;
     Node next;
 
-    public Node(String url) {
+    Node(String url) {
         this.url = url;
     }
 }
